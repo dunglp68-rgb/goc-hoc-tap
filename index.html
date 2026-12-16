@@ -27,9 +27,9 @@
 </main>
 <script>
 const APPS = [
-  { ten: "Ôn Văn 9", moTa: "Ôn Ngữ văn lớp 9 để thi vào lớp 10.", nhan: "Lớp 9 · Ôn thi vào 10", link: "" },
-  { ten: "Ôn Toán Cấp 2", moTa: "240 câu, 60 đề, chọn được Lớp 8 / Lớp 9 / Ôn thi vào 10.", nhan: "Lớp 8 · Lớp 9", link: "" },
-  { ten: "Luyện Tiếng Anh Mỗi Ngày", moTa: "60 bài luyện tiếng Anh.", nhan: "Tự học tiếng Anh", link: "" }
+  { ten: "Ôn Văn 9", moTa: "Ôn Ngữ văn lớp 9 để thi vào lớp 10.", nhan: "Lớp 9 · Ôn thi vào 10", link: "https://dunglp68-rgb.github.io/goc-hoc-tap/on-van-9/" },
+  { ten: "Ôn Toán Cấp 2", moTa: "240 câu, 60 đề, chọn được Lớp 8 / Lớp 9 / Ôn thi vào 10.", nhan: "Lớp 8 · Lớp 9", link: "https://dunglp68-rgb.github.io/goc-hoc-tap/on-toan-cap-2/" },
+  { ten: "Luyện Tiếng Anh Mỗi Ngày", moTa: "60 bài luyện tiếng Anh.", nhan: "Tự học tiếng Anh", link: "https://dunglp68-rgb.github.io/goc-hoc-tap/hoc-tieng-anh/" }
 ];
 const wrap = document.getElementById("apps");
 APPS.forEach(app => {
@@ -53,7 +53,7 @@ APPS.forEach(app => {
     a.target = "_blank";
     a.rel = "noopener noreferrer";
     a.textContent = "Mở ứng dụng";
-    a.setAttribute("aria-label", "Mở " + app.ten + " (thẻ mới)");
+    a.setAttribute("aria-label", "Mở ứng dụng " + app.ten + " (thẻ mới)");
     card.appendChild(a);
   } else {
     const b = document.createElement("button");
