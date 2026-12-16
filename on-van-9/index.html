@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google" content="notranslate">
-<title>Ôn Văn 9 — Bản v14.7.2</title>
+<title>Ôn Văn 9 — Bản v14.7.3</title>
 <meta name="claude:search" content="Vở ôn tập Ngữ văn lớp 9: đọc văn bản, trả lời câu hỏi đọc hiểu tự luận và trắc nghiệm có máy chấm điểm, luyện viết đoạn văn theo đề có gợi ý và dàn ý. Có từ điển thuật ngữ, sổ tay tiến độ và nghe máy đọc văn bản. Giao diện gọn cho điện thoại, nền sáng hoặc tối.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -131,7 +131,7 @@ t+='<br><a href="'+u+'" style="display:inline-block;margin-top:8px;padding:10px 
 t+='<button type="button" aria-label="Ẩn nhắc" style="float:right;min-width:44px;min-height:44px;margin:-6px -6px 0 8px;background:none;border:0;font-size:22px;color:#5a3b00">×</button>';
 d.innerHTML=t;d.querySelector("button").onclick=function(){d.remove();};document.body.insertBefore(d,document.body.firstChild);}catch(e){}})();
 </script>
-<div id="root"><p style="padding:24px;font:17px system-ui">Đang mở vở ôn tập Ngữ văn 9 (v14.7.2)…</p></div>
+<div id="root"><p style="padding:24px;font:17px system-ui">Đang mở vở ôn tập Ngữ văn 9 (v14.7.3)…</p></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
 <script>setTimeout(function(){if(!window.__onvan9_mounted){var r=document.getElementById("root");if(r){r.innerHTML='<p style="padding:24px;font:17px system-ui">Không tải được app, em kiểm tra mạng rồi tải lại trang nhé.</p><button style="margin:0 24px;padding:10px 18px;font:16px system-ui;border-radius:10px;cursor:pointer" onclick="location.reload()">Tải lại trang</button>';}}},8000);</script>
@@ -156,12 +156,13 @@ const KHOA_LUU = {
   giongdoc: "onvan9_giongdoc_v13",
   luyenviet: "onvan9_luyenviet_v14",
   phien: "onvan9_phien_v14",
-  bailam: "onvan9_bailam_v15"
+  bailam: "onvan9_bailam_v16",
+  bailamCu: "onvan9_bailam_v15"
 };
 // Cac khoa bi xoa khi "Thoat & Reset cho ban khac": bai lam, diem,
 // so tay, bai Luyen viet va phien. Tuy chinh ca nhan (theme, co chu,
 // giong doc) duoc GIU NGUYEN cho nguoi dung tiep theo cua may.
-const KHOA_XOA_KHI_RESET = [KHOA_LUU.sotay, KHOA_LUU.sotayCu, KHOA_LUU.luyentap, KHOA_LUU.daxem, KHOA_LUU.luyenviet, KHOA_LUU.phien, KHOA_LUU.bailam];
+const KHOA_XOA_KHI_RESET = [KHOA_LUU.sotay, KHOA_LUU.sotayCu, KHOA_LUU.luyentap, KHOA_LUU.daxem, KHOA_LUU.luyenviet, KHOA_LUU.phien, KHOA_LUU.bailam, KHOA_LUU.bailamCu];
 var _boNhoTam = {};
 var _chiPhienTam = false;
 function _coWindowStorage() {
@@ -229,10 +230,7 @@ function luuPhien(baiId) {
 }
 function xoaPhien() { khoLuu.remove(KHOA_LUU.phien); }
 
-// ---------- [v14.7.2] Giu bai dang lam khi tai lai trang ----------
-// Luu bai dang lam (cau tra loi, cau da nop, ket qua) cua MOT bai vao khoa
-// onvan9_bailam_v15 de "chua nop ma tat app -> giu bai" dung chuan chung.
-// Doc lai luc mo app: chi nhan chi so cau hop le cua dung bai do.
+// ---------- [v14.7.3] Giu bai lam cho tung bai + De luyen tong hop ----------
 function _locTheoCau(o, soCau, kiemGiaTri) {
   var ra = {};
   if (!o || typeof o !== "object" || Array.isArray(o)) return ra;
@@ -242,39 +240,94 @@ function _locTheoCau(o, soCau, kiemGiaTri) {
   });
   return ra;
 }
-function docBaiLam(dsBai) {
+// Khoa onvan9_bailam_v16: {phienBan:2, dangMo, cacBai:{[baiId]:{...}}, de}.
+// Giu toi da 20 bai co noi dung, bo bai cu nhat theo capNhatLuc.
+function _locMotBaiLam(o, bai) {
+  if (!o || typeof o !== "object" || Array.isArray(o) || !bai || !Array.isArray(bai.questions)) return null;
+  var n = bai.questions.length;
+  var laChuHoacSo = function (v) { return (typeof v === "string" && v.trim() !== "") || (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 3); };
+  var laDung = function (v) { return v === true; };
+  var laDoiTuong = function (v) { return !!v && typeof v === "object" && !Array.isArray(v); };
+  var dapAn = _locTheoCau(o.dapAn, n, laChuHoacSo);
+  var daNopCaBai = o.daNopCaBai === true;
+  if (!Object.keys(dapAn).length && !daNopCaBai) return null;
+  return {
+    dapAn: dapAn,
+    daNopCau: _locTheoCau(o.daNopCau, n, laDung),
+    ketQuaCau: _locTheoCau(o.ketQuaCau, n, laDoiTuong),
+    daSuaSauNop: _locTheoCau(o.daSuaSauNop, n, laDung),
+    openAns: _locTheoCau(o.openAns, n, laDung),
+    daNopCaBai: daNopCaBai,
+    ketQuaCham: daNopCaBai && laDoiTuong(o.ketQuaCham) && Array.isArray(o.ketQuaCham.ketQua) &&
+      o.ketQuaCham.ketQua.length === n && typeof o.ketQuaCham.tong === "number" && isFinite(o.ketQuaCham.tong)
+      ? o.ketQuaCham : null,
+    thoiGianBatDau: typeof o.thoiGianBatDau === "number" && o.thoiGianBatDau > 0 ? o.thoiGianBatDau : Date.now(),
+    capNhatLuc: typeof o.capNhatLuc === "number" && o.capNhatLuc > 0 ? o.capNhatLuc : Date.now()
+  };
+}
+function locKhoBaiLam(o, dsBai) {
+  var kho = { phienBan: 2, dangMo: null, cacBai: {}, de: null };
+  if (!o || typeof o !== "object" || Array.isArray(o)) return kho;
+  var theoId = Object.create(null); // [v14.7.3] khong nhan khoa prototype (constructor, toString...)
+  (dsBai || []).forEach(function (d) { theoId[d.id] = d; });
+  if (o.cacBai && typeof o.cacBai === "object" && !Array.isArray(o.cacBai)) {
+    Object.keys(o.cacBai).forEach(function (id) {
+      var e = _locMotBaiLam(o.cacBai[id], theoId[id]);
+      if (e) kho.cacBai[id] = e;
+    });
+  }
+  var ids = Object.keys(kho.cacBai).sort(function (x, y) { return kho.cacBai[y].capNhatLuc - kho.cacBai[x].capNhatLuc; });
+  kho._idsTheoMoi = ids;
+  if (typeof o.dangMo === "string" && theoId[o.dangMo]) kho.dangMo = o.dangMo;
+  if (o.de && typeof o.de === "object" && !Array.isArray(o.de) && theoId[o.de.a] && theoId[o.de.b] && o.de.a !== o.de.b) {
+    var dd = (o.de.diemDe && typeof o.de.diemDe === "object" && !Array.isArray(o.de.diemDe)) ? o.de.diemDe : {};
+    kho.de = { a: o.de.a, b: o.de.b, diemDe: {
+      a: typeof dd.a === "number" && isFinite(dd.a) ? dd.a : null,
+      b: typeof dd.b === "number" && isFinite(dd.b) ? dd.b : null } };
+  }
+  if (!kho.dangMo && kho.de) kho.dangMo = kho.de.a;
+  if (!kho.dangMo && ids.length) kho.dangMo = ids[0]; // [v14.7.3] dangMo hong: mo bai moi sua nhat, khong de mat nhap
+  // Giu toi da 20, khong loai bai dang mo va hai bai trong de.
+  var baoVe = {}; if (kho.dangMo) baoVe[kho.dangMo] = true;
+  if (kho.de) { baoVe[kho.de.a] = true; baoVe[kho.de.b] = true; }
+  var thuTuGiu = (kho._idsTheoMoi || []).slice().sort(function (x, y) {
+    return (baoVe[y] ? 1 : 0) - (baoVe[x] ? 1 : 0);
+  });
+  thuTuGiu.slice(20).forEach(function (id) { delete kho.cacBai[id]; });
+  delete kho._idsTheoMoi;
+  return kho;
+}
+function luuKhoBaiLam(kho) {
+  try {
+    var sach = locKhoBaiLam(kho, typeof SAMPLE_TEXTS !== "undefined" ? SAMPLE_TEXTS : []);
+    if (!Object.keys(sach.cacBai).length && !sach.de) { khoLuu.remove(KHOA_LUU.bailam); return sach; }
+    khoLuu.set(KHOA_LUU.bailam, JSON.stringify(sach));
+    return sach;
+  } catch (e) {
+    try { return locKhoBaiLam(kho, typeof SAMPLE_TEXTS !== "undefined" ? SAMPLE_TEXTS : []); } catch (e2) { return kho; }
+  }
+}
+function docKhoBaiLam(dsBai) {
+  var kho = { phienBan: 2, dangMo: null, cacBai: {}, de: null };
   try {
     var raw = khoLuu.get(KHOA_LUU.bailam);
-    if (!raw) return null;
-    var o = JSON.parse(raw);
-    if (!o || typeof o !== "object" || Array.isArray(o) || typeof o.baiId !== "string") return null;
-    var bai = (dsBai || []).find(function (d) { return d.id === o.baiId; });
-    if (!bai || !Array.isArray(bai.questions)) return null;
-    var n = bai.questions.length;
-    var laChuHoacSo = function (v) { return (typeof v === "string" && v.trim() !== "") || (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 3); };
-    var laDung = function (v) { return v === true; };
-    var laDoiTuong = function (v) { return !!v && typeof v === "object" && !Array.isArray(v); };
-    var dapAn = _locTheoCau(o.dapAn, n, laChuHoacSo);
-    var daNopCaBai = o.daNopCaBai === true;
-    if (!Object.keys(dapAn).length && !daNopCaBai) return null;
-    return {
-      baiId: o.baiId,
-      dapAn: dapAn,
-      daNopCau: _locTheoCau(o.daNopCau, n, laDung),
-      ketQuaCau: _locTheoCau(o.ketQuaCau, n, laDoiTuong),
-      daSuaSauNop: _locTheoCau(o.daSuaSauNop, n, laDung),
-      openAns: _locTheoCau(o.openAns, n, laDung),
-      daNopCaBai: daNopCaBai,
-      ketQuaCham: daNopCaBai && laDoiTuong(o.ketQuaCham) ? o.ketQuaCham : null,
-      thoiGianBatDau: typeof o.thoiGianBatDau === "number" && o.thoiGianBatDau > 0 ? o.thoiGianBatDau : Date.now()
-    };
-  } catch (e) { return null; }
-}
-function luuBaiLam(bl) {
-  try {
-    if (!bl || (!Object.keys(bl.dapAn || {}).length && !bl.daNopCaBai)) { khoLuu.remove(KHOA_LUU.bailam); return; }
-    khoLuu.set(KHOA_LUU.bailam, JSON.stringify(bl));
+    if (raw) kho = locKhoBaiLam(JSON.parse(raw), dsBai);
   } catch (e) {}
+  // [v14.7.3] Chuyen du lieu khoa cu v15 (mot bai) sang v16 mot lan.
+  try {
+    var rawCu = khoLuu.get(KHOA_LUU.bailamCu);
+    if (rawCu) {
+      var oCu = JSON.parse(rawCu);
+      if (oCu && typeof oCu.baiId === "string") {
+        var baiCu = (dsBai || []).find(function (d) { return d.id === oCu.baiId; });
+        var eCu = _locMotBaiLam(oCu, baiCu);
+        if (eCu && !kho.cacBai[oCu.baiId]) { kho.cacBai[oCu.baiId] = eCu; if (!kho.dangMo) kho.dangMo = oCu.baiId; }
+      }
+      khoLuu.remove(KHOA_LUU.bailamCu);
+      kho = luuKhoBaiLam(kho);
+    }
+  } catch (e) { try { khoLuu.remove(KHOA_LUU.bailamCu); } catch (e2) {} }
+  return kho;
 }
 // Ham thuan tuy de kiem thu truc tiep: tra ve
 // {trangThai: "khong-co" | "tiep-tuc" | "het-han", phutDaQua}.
@@ -10801,7 +10854,7 @@ function taoVanBanBaiLam(doc, kqTong) {
 function kiemTraSaoLuu(o) {
   const ra = { tot: {}, hong: [], thieu: [] };
   if (!o || typeof o !== "object" || Array.isArray(o)) {
-    ["sotay", "luyentap", "daxem", "luyenviet", "tuyChinh", "phien"].forEach(k => ra.hong.push(k));
+    ["sotay", "luyentap", "daxem", "luyenviet", "tuyChinh", "phien", "baiLam"].forEach(k => ra.hong.push(k));
     return ra;
   }
   // So tay: object, gia tri la chuoi; muc khong phai chuoi thi bo muc do.
@@ -10844,6 +10897,16 @@ function kiemTraSaoLuu(o) {
   else if (o.phien.nopLuc !== undefined && (typeof o.phien.nopLuc !== "string" || Number.isNaN(Date.parse(o.phien.nopLuc)))) ra.hong.push("phien");
   else if (o.phien.baiId !== undefined && typeof o.phien.baiId !== "string") ra.hong.push("phien");
   else ra.tot.phien = o.phien;
+  // [v14.7.3] Bai lam: loc bang chinh bo loc kho bai lam; sai kieu thi hong.
+  if (!Object.prototype.hasOwnProperty.call(o, "baiLam")) ra.thieu.push("baiLam");
+  else if (!o.baiLam || typeof o.baiLam !== "object" || Array.isArray(o.baiLam) ||
+    !o.baiLam.cacBai || typeof o.baiLam.cacBai !== "object" || Array.isArray(o.baiLam.cacBai)) ra.hong.push("baiLam");
+  else {
+    const blSach = locKhoBaiLam(o.baiLam, typeof SAMPLE_TEXTS !== "undefined" ? SAMPLE_TEXTS : []);
+    // [v14.7.3] Tep co bai lam nhung loc xong rong het -> coi la hong, khong xoa bai dang co.
+    if (Object.keys(o.baiLam.cacBai).length && !Object.keys(blSach.cacBai).length && !blSach.de) ra.hong.push("baiLam");
+    else ra.tot.baiLam = blSach;
+  }
   return ra;
 }
 
@@ -10894,15 +10957,16 @@ function saoChepDuPhong(text, khiXong) {
 
 function App() {
   const [dark, setDark] = useState(loadTheme);
-  // [v14.7.2] Bai dang lam da luu (doc mot lan luc mo app): mo lai dung bai,
+  // [v14.7.3] Bai dang lam da luu (doc mot lan luc mo app): mo lai dung bai,
   // dung the Luyen tap, giu cau tra loi va ket qua.
-  const baiLamLucMoRef = useRef(undefined);
-  if (baiLamLucMoRef.current === undefined) baiLamLucMoRef.current = docBaiLam(SAMPLE_TEXTS);
-  const BL = baiLamLucMoRef.current;
-  const [tab, setTab] = useState(BL ? "luyen" : "doc");
+  const khoBaiLamRef = useRef(undefined);
+  if (khoBaiLamRef.current === undefined) khoBaiLamRef.current = docKhoBaiLam(SAMPLE_TEXTS);
+  const KHO_BL = khoBaiLamRef.current;
+  const BL = KHO_BL.dangMo && KHO_BL.cacBai[KHO_BL.dangMo] ? { baiId: KHO_BL.dangMo, ...KHO_BL.cacBai[KHO_BL.dangMo] } : null;
+  const [tab, setTab] = useState(BL || KHO_BL.de ? "luyen" : "doc");
   const [groupFilter, setGroupFilter] = useState("all");
   const [timKiem, setTimKiem] = useState("");
-  const [selectedId, setSelectedId] = useState(BL ? BL.baiId : SAMPLE_TEXTS[0].id);
+  const [selectedId, setSelectedId] = useState(KHO_BL.dangMo || SAMPLE_TEXTS[0].id);
 
   const [voices, setVoices] = useState([]);
   const [voiceUri, setVoiceUri] = useState(GIONG_DOC_DA_LUU ? GIONG_DOC_DA_LUU.voiceUri : "");
@@ -10938,8 +11002,8 @@ function App() {
   const [xacNhanNop, setXacNhanNop] = useState(false);
   const [canCuonToiDiem, setCanCuonToiDiem] = useState(false);
   const [lichSu, setLichSu] = useState(loadLichSuLuyenTap);
-  const [deTongHop, setDeTongHop] = useState(null); // {a, b, viTri} — de luyen tong hop: 1 bai Doc hieu + 1 bai NLXH
-  const [diemDe, setDiemDe] = useState({ a: null, b: null }); // diem theo phien de (bat dau 0/0), tach khoi lich su on tap
+  const [deTongHop, setDeTongHop] = useState(KHO_BL.de ? { a: KHO_BL.de.a, b: KHO_BL.de.b } : null); // [v14.7.3] khoi phuc de sau tai lai // {a, b, viTri} — de luyen tong hop: 1 bai Doc hieu + 1 bai NLXH
+  const [diemDe, setDiemDe] = useState(KHO_BL.de ? KHO_BL.de.diemDe : { a: null, b: null }); // diem theo phien de (bat dau 0/0), tach khoi lich su on tap
   const [choThoatDe, setChoThoatDe] = useState(null); // {id, tab} cho xac nhan roi de
   const [dictFilter, setDictFilter] = useState("all");
   const [notes, setNotes] = useState(loadSavedNotes);
@@ -10962,6 +11026,13 @@ function App() {
   const [thongBaoSaoLuu, setThongBaoSaoLuu] = useState(""); // bao xuat/nhap sao luu
   const [choNhap, setChoNhap] = useState(null); // du lieu nhap cho xac nhan ghi de: {tot, hong, thieu, tenFile}
   const nhapFileRef = useRef(null);
+  // [v14.7.3] Cap nhat kho bai lam va ghi ngay xuong khoa v16.
+  function capNhatKhoBaiLam(sua) {
+    const kho = { ...khoBaiLamRef.current, cacBai: { ...khoBaiLamRef.current.cacBai } };
+    sua(kho);
+    khoBaiLamRef.current = luuKhoBaiLam(kho);
+    return khoBaiLamRef.current;
+  }
 
   const stopRef = useRef(false);
   const timerRef = useRef(null);
@@ -11078,8 +11149,8 @@ function App() {
   // "Tiep tuc phien cu / Thoat & Reset"; qua 30 phut thi chi xoa phien +
   // danh sach cau da xem cua bai do (diem trong So tay DUOC GIU NGUYEN)
   // va bao ro. Chua nop ma
-  // tat app thi khong xoa gi. [v14.7.2] Bai dang lam nay da luu o khoa
-  // onvan9_bailam_v15 nen tai lai trang van con; qua 30 phut sau khi nop
+  // tat app thi khong xoa gi. [v14.7.3] Bai dang lam nay da luu o khoa
+  // onvan9_bailam_v16 (theo tung bai) nen tai lai trang van con; qua 30 phut sau khi nop
   // ca bai thi bai da nop cung bi xoa khoi man hinh (diem van giu).
   useEffect(() => {
     const p = docPhien();
@@ -11095,11 +11166,22 @@ function App() {
       xoaPhien();
       // Dat thang ve rong (khong goi resetLuyenTap: ham do doc daXemTheoBai
       // cu trong closure, se danh dau nham moi cau "da xem dap an").
+      // [v14.7.3] Xoa moi bai da nop ca bai trong kho, giu bai chua nop.
+      chanGhiMotLanRef.current = true;
+      const idDaNopHetHan = Object.keys(khoBaiLamRef.current.cacBai).filter(id => khoBaiLamRef.current.cacBai[id].daNopCaBai);
+      if (idDaNopHetHan.length) setDaXemTheoBai(prev => { const m = { ...prev }; idDaNopHetHan.forEach(id => delete m[id]); return m; });
+      const khoSauHetHan = capNhatKhoBaiLam(kho => {
+        Object.keys(kho.cacBai).forEach(id => { if (kho.cacBai[id].daNopCaBai) delete kho.cacBai[id]; });
+        if (kho.de) {
+          if (!kho.cacBai[kho.de.a]) kho.de = { ...kho.de, diemDe: { ...kho.de.diemDe, a: null } };
+          if (!kho.cacBai[kho.de.b]) kho.de = { ...kho.de, diemDe: { ...kho.de.diemDe, b: null } };
+        }
+      });
+      if (deTongHop) setDiemDe(khoSauHetHan.de ? khoSauHetHan.de.diemDe : { a: null, b: null });
       if (BL && BL.daNopCaBai) {
         setDapAn({}); setDaNopCau({}); setKetQuaCau({}); setDaXemDapAn({});
         setOpenHints({}); setOpenAns({}); setDaSuaSauNop({}); setXacNhanNop(false);
         setDaNopCaBai(false); setKetQuaCham(null); setThoiGianBatDau(Date.now());
-        khoLuu.remove(KHOA_LUU.bailam);
       }
       setThongBaoPhien("Phiên cũ đã quá 30 phút nên đã xoá — điểm cao nhất trong Sổ tay vẫn giữ nguyên.");
     }
@@ -11182,7 +11264,7 @@ function App() {
     const cho = choThoatDe;
     setChoThoatDe(null);
     if (!cho) return;
-    deNhapRef.current = {};
+    capNhatKhoBaiLam(kho => { kho.de = null; }); // [v14.7.3]
     setDiemDe({ a: null, b: null });
     setDeTongHop(null);
     setSelectedId(cho.id);
@@ -11203,7 +11285,8 @@ function App() {
   }
   function batDeTongHop() {
     const de = layDeNgauNhien(null);
-    deNhapRef.current = {};
+    // [v14.7.3] Bat de moi: xoa nhap cu cua hai bai, luu de vao kho.
+    capNhatKhoBaiLam(kho => { delete kho.cacBai[de.a]; delete kho.cacBai[de.b]; kho.de = { a: de.a, b: de.b, diemDe: { a: null, b: null } }; kho.dangMo = de.a; });
     resetLuyenTap(de.a);
     setDiemDe({ a: null, b: null });
     setDeTongHop(de);
@@ -11212,7 +11295,7 @@ function App() {
   }
   function doiDeNgauNhien() {
     const de = layDeNgauNhien(deTongHop);
-    deNhapRef.current = {};
+    capNhatKhoBaiLam(kho => { delete kho.cacBai[de.a]; delete kho.cacBai[de.b]; kho.de = { a: de.a, b: de.b, diemDe: { a: null, b: null } }; kho.dangMo = de.a; }); // [v14.7.3]
     resetLuyenTap(de.a);
     setDiemDe({ a: null, b: null });
     setDeTongHop(de);
@@ -11223,7 +11306,7 @@ function App() {
     if (!deTongHop) return;
     setSelectedId(viTri === 0 ? deTongHop.a : deTongHop.b);
   }
-  function thoatDe() { deNhapRef.current = {}; setDiemDe({ a: null, b: null }); setDeTongHop(null); }
+  function thoatDe() { capNhatKhoBaiLam(kho => { kho.de = null; }); setDiemDe({ a: null, b: null }); setDeTongHop(null); } // [v14.7.3]
 
   // Cau TN da chon dap an (dapAn[idx] la so 0-3); cau tu luan da go chu.
   function daCoTraLoi(idx) {
@@ -11484,8 +11567,8 @@ function App() {
 
   // ---------- B8.2: Thoat & Reset cho ban khac (xac nhan inline) ----------
   function xacNhanReset() {
-    KHOA_XOA_KHI_RESET.forEach(k => khoLuu.remove(k));
-    deNhapRef.current = {};
+    KHOA_XOA_KHI_RESET.forEach(k => khoLuu.remove(k)); // [v14.7.3] gom ca v16 va v15
+    khoBaiLamRef.current = { phienBan: 2, dangMo: null, cacBai: {}, de: null };
     setDiemDe({ a: null, b: null });
     setDeTongHop(null);
     setNotes({});
@@ -11527,7 +11610,8 @@ function App() {
         coChu: tangCoChu,
         theme: dark ? "dark" : "light"
       },
-      phien: docPhien()
+      phien: docPhien(),
+      baiLam: khoBaiLamRef.current // [v14.7.3]
     };
     try {
       const raw = khoLuu.get(KHOA_LUU.luyenviet);
@@ -11576,6 +11660,26 @@ function App() {
     // dong bo [luyenViet] se ghi de storage bang state cu va lam mat du lieu vua nhap.
     if (tot.luyenviet !== undefined) { khoLuu.set(KHOA_LUU.luyenviet, JSON.stringify(tot.luyenviet)); setLuyenViet(loadLuyenViet()); }
     if (tot.phien !== undefined) { khoLuu.set(KHOA_LUU.phien, JSON.stringify(tot.phien)); }
+    // [v14.7.3] Nhap bai lam: ghi kho, nap lai bai dang mo len man hinh.
+    if (tot.baiLam !== undefined) {
+      khoBaiLamRef.current = luuKhoBaiLam(tot.baiLam);
+      const khoMoi = khoBaiLamRef.current;
+      setDeTongHop(khoMoi.de ? { a: khoMoi.de.a, b: khoMoi.de.b } : null);
+      setDiemDe(khoMoi.de ? khoMoi.de.diemDe : { a: null, b: null });
+      const idMo = khoMoi.dangMo || SAMPLE_TEXTS[0].id;
+      const eMo = khoMoi.cacBai[idMo];
+      boQuaResetLanDauRef.current = true;
+      idTruocRef.current = idMo;
+      setSelectedId(idMo);
+      if (eMo) {
+        setDapAn(eMo.dapAn); setDaNopCau(eMo.daNopCau); setKetQuaCau(eMo.ketQuaCau);
+        setDaSuaSauNop(eMo.daSuaSauNop); setOpenAns(eMo.openAns); setOpenHints({});
+        setDaNopCaBai(eMo.daNopCaBai); setKetQuaCham(eMo.ketQuaCham); setThoiGianBatDau(eMo.thoiGianBatDau);
+        const dx = {}; ((tot.daxem !== undefined ? loadDaXemDapAn() : daXemTheoBai)[idMo] || []).forEach(i => { dx[i] = true; });
+        setDaXemDapAn(dx); setTab("luyen");
+      } else resetLuyenTap(idMo);
+      setXacNhanNop(false);
+    }
     if (tot.tuyChinh !== undefined) {
       const tc = tot.tuyChinh;
       if (typeof tc.theme === "string") setDark(tc.theme === "dark");
@@ -11659,10 +11763,9 @@ function App() {
   // (dap an, da nop, ket qua, da xem dap an, mo goi y/dap an) de khong
   // lan ket qua hay nhap lieu giua cac bai. Chi reset khi doi bai,
   // khong reset khi chuyen tab. Ngoai le: khi dang lam De luyen tong hop,
-  // nhap cua 2 bai trong de duoc giu lai (deNhapRef) de chuyen qua lai
+  // nhap cua 2 bai trong de duoc giu lai (kho bai lam v16) de chuyen qua lai
   // giua Bai 1/2 va Bai 2/2 khong mat bai lam do; co xem dap an thi
   // giu nguyen ca xem truoc (daXemTheoBai, da luu vao localStorage).
-  const deNhapRef = useRef({});
   const idTruocRef = useRef(selectedId);
   function resetLuyenTap(idBai) {
     setThoiGianBatDau(Date.now()); // mo bai moi = bat dau tinh gio lam lai
@@ -11682,30 +11785,28 @@ function App() {
     setKetQuaCham(null);
     setCanCuonToiDiem(false);
   }
-  // [v14.7.2] Lan chay dau luc mo app: neu vua khoi phuc bai dang lam thi
+  // [v14.7.3] Lan chay dau luc mo app: neu vua khoi phuc bai dang lam thi
   // KHONG reset (neu khong se xoa mat bai vua nap lai).
   const boQuaResetLanDauRef = useRef(!!BL);
   const vuaDoiBaiRef = useRef(false);
+  const chanGhiMotLanRef = useRef(false); // [v14.7.3] chan ghi lai state cu sau het-han/nhap sao luu
   useEffect(() => {
     const idCu = idTruocRef.current;
     const idMoi = selectedId;
     idTruocRef.current = idMoi;
     if (idCu !== idMoi) vuaDoiBaiRef.current = true;
     if (boQuaResetLanDauRef.current) { boQuaResetLanDauRef.current = false; if (idCu === idMoi) return; }
-    if (deTongHop && idCu !== idMoi && (idCu === deTongHop.a || idCu === deTongHop.b)) {
-      deNhapRef.current[idCu] = { dapAn, daNopCau, ketQuaCau, daXemDapAn, openHints, openAns, daSuaSauNop, daNopCaBai, ketQuaCham, xacNhanNop };
-    }
-    if (deTongHop && (idMoi === deTongHop.a || idMoi === deTongHop.b) && deNhapRef.current[idMoi]) {
-      const n = deNhapRef.current[idMoi];
-      setDapAn(n.dapAn); setDaNopCau(n.daNopCau); setKetQuaCau(n.ketQuaCau);
-      setDaXemDapAn(n.daXemDapAn); setOpenHints(n.openHints); setOpenAns(n.openAns);
-      setDaSuaSauNop(n.daSuaSauNop); setDaNopCaBai(n.daNopCaBai); setKetQuaCham(n.ketQuaCham); setXacNhanNop(n.xacNhanNop);
-      setCanCuonToiDiem(false);
-      if (typeof window !== "undefined" && window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
-    if (!deTongHop) deNhapRef.current = {};
-    resetLuyenTap(idMoi);
+    if (idCu === idMoi) return;
+    // [v14.7.3] Nap lai bai da luu cua bai moi neu co, chua co thi trong.
+    const e = khoBaiLamRef.current.cacBai[idMoi];
+    if (e) {
+      setDapAn(e.dapAn); setDaNopCau(e.daNopCau); setKetQuaCau(e.ketQuaCau);
+      setDaSuaSauNop(e.daSuaSauNop); setOpenAns(e.openAns); setOpenHints({});
+      setDaNopCaBai(e.daNopCaBai); setKetQuaCham(e.ketQuaCham);
+      setThoiGianBatDau(e.thoiGianBatDau); setXacNhanNop(false); setCanCuonToiDiem(false);
+      const dx = {}; (daXemTheoBai[idMoi] || []).forEach(i => { dx[i] = true; });
+      setDaXemDapAn(dx); setHienTomTat(false); setDaSaoChep(false);
+    } else resetLuyenTap(idMoi);
     if (typeof window !== "undefined" && window.scrollTo) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [selectedId]);
 
@@ -11716,14 +11817,19 @@ function App() {
     }
   }, [canCuonToiDiem, daNopCaBai, ketQuaCham]);
 
-  // [v14.7.2] Ghi bai dang lam moi khi doi: cau tra loi, cau da nop, ket qua.
+  // [v14.7.3] Ghi bai dang lam moi khi doi: cau tra loi, cau da nop, ket qua.
   // Ngay luc vua doi bai, state con la bai cu (effect doi bai o tren se
   // reset/nap lai o lan ve sau) nen chi xoa khoa, khong ghi nham bai cu duoi
   // ten bai moi; lan ve sau (state da cua bai moi) se ghi lai neu co gi.
   useEffect(() => {
-    if (vuaDoiBaiRef.current) { vuaDoiBaiRef.current = false; khoLuu.remove(KHOA_LUU.bailam); return; }
-    luuBaiLam({ baiId: selectedId, dapAn, daNopCau, ketQuaCau, daSuaSauNop, openAns, daNopCaBai, ketQuaCham, thoiGianBatDau });
-  }, [selectedId, dapAn, daNopCau, ketQuaCau, daSuaSauNop, openAns, daNopCaBai, ketQuaCham, thoiGianBatDau]);
+    if (chanGhiMotLanRef.current) { chanGhiMotLanRef.current = false; return; }
+    if (vuaDoiBaiRef.current) { vuaDoiBaiRef.current = false; return; } // [v14.7.3] state con cua bai cu, bo qua mot lan
+    capNhatKhoBaiLam(kho => {
+      kho.dangMo = selectedId;
+      kho.cacBai[selectedId] = { dapAn, daNopCau, ketQuaCau, daSuaSauNop, openAns, daNopCaBai, ketQuaCham, thoiGianBatDau, capNhatLuc: Date.now() };
+      if (deTongHop) kho.de = { a: deTongHop.a, b: deTongHop.b, diemDe };
+    });
+  }, [selectedId, dapAn, daNopCau, ketQuaCau, daSuaSauNop, openAns, daNopCaBai, ketQuaCham, thoiGianBatDau, deTongHop, diemDe]);
 
   useEffect(() => {
     function canhBao(e) {
@@ -12463,7 +12569,7 @@ function App() {
     h("header", { className: "top sticky top-0 z-20" },
       h("div", { className: "max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3" },
         h("div", { className: "flex items-center gap-3" },
-          h("span", { className: "font-extrabold text-lg tracking-tight" }, "Ôn Văn 9 · v14.7.2"),
+          h("span", { className: "font-extrabold text-lg tracking-tight" }, "Ôn Văn 9 · v14.7.3"),
           h("nav", { className: "hidden md:flex items-center gap-1", "aria-label": "Điều hướng chính" },
             [["doc", "Đọc hiểu"], ["luyen", "Luyện tập"], ["luyenviet", "Luyện viết"], ["tudien", "Từ điển"], ["sotay", "Sổ tay"]].map(([id, label]) =>
               h("button", { key: id, type: "button", className: "topnav", "aria-current": tab === id ? "page" : undefined, onClick: () => setTab(id) }, label)))),
